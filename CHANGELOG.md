@@ -4,6 +4,19 @@ All notable changes to ScreenLeak.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com).
 
+## [2026-12-04] — December 2026 frontier + open-source PII refresh
+
+### Added
+- **December 2026 Text PII benchmark refresh (n=422)** adding `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-luna`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-flash-lite-latest`, open-weights `gemma-4-31b-it` / `gemma-4-26b-a4b-it`, `screenpipe_v61` (42.9 MB QInt8 ONNX, 0.76 ms p50, 549 MB Peak RSS), `screenpipe_v53`, `fastino/gliner2-privacy-filter-PII-multi`, `jhu-clsp/mmBERT-base` & `mmBERT-small` ONNX, `iiiorg/piiranha-v1-detect-personal-information`, and `distilbert-base-cased-pii-en`.
+- **December 2026 Image PII benchmark refresh** across both ScreenLeak Sample (n=30) and the zero-overlap Unseen 6-App Counterfactual bench (n=60), evaluating `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-luna`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-flash-lite-latest`, `claude-opus-5-5`, `gemma-4-31b-it`, `rfdetr_v122a` (tiled & 1-pass), and local Apple Vision OCR + NER pipelines (`v61`, `gliner2`, `presidio`, `regex`).
+- Isolated-subprocess hardware telemetry (Disk MB, Peak RSS MB, Avg CPU %, p50/p95 latency) and actual token-measured API $/1k call costs.
+- New adapters: `text/src/adapters/screenpipe_v61.py` and `text/src/adapters/gliner2_pii.py`.
+- Updated visual charts in `docs/assets/text-pii-benchmark-2026-12.png` and `docs/assets/image-pii-benchmark-2026-12.png`.
+
+### Fixed
+- **Gemini / VLM vision coordinate bug (`image/src/adapters/_vision_common.py`, `gemini.py`, `gpt5.py`, `claude.py`):** Switched from ambiguous `box_2d` arrays (which caused Gemini's native `[y0, x0, y1, x1]` output to be parsed as `[x0, y0, x1, y1]`) to explicit named `{x0, y0, x1, y1}` fields and raised `max_output_tokens` to 8192 to prevent truncation on dense screenshots.
+- **Python `rfdetr.py` CoreML EP cliff & tiling parity:** Added production 5-pass tiling + NMS and explicit CoreML `MLProgram` + `CPUAndGPU` + static shapes + subgraphs + cache directory options (fixing the 94-partition / 3.9 GB Peak RSS / 376 ms default CoreML fallback → 4 partitions / 1.79 GB / 28.7 ms/pass steady state).
+
 ## [2026-06-01] — image model rfdetr_v8 → rfdetr_v11
 
 ### Changed

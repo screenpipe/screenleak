@@ -5,7 +5,7 @@
 
 Env:
     ANTHROPIC_API_KEY        required
-    BENCH_CLAUDE_MODEL       optional, default "claude-opus-4-7"
+    BENCH_CLAUDE_MODEL       optional, default "claude-opus-5-5"
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from anthropic import Anthropic
 
 from ._frontier_common import SCHEMA, SYSTEM, spans_from_response
 
-LABEL_MAP = {}  # already canonical
+LABEL_MAP = {}
 
 _CLIENT: Any = None
 
@@ -30,7 +30,7 @@ def _client() -> Any:
 
 
 def redact(text: str):
-    model = os.environ.get("BENCH_CLAUDE_MODEL", "claude-opus-4-7")
+    model = os.environ.get("BENCH_CLAUDE_MODEL", "claude-opus-5-5")
     schema_hint = (
         "\n\nReturn ONLY a JSON object matching this schema (no prose, no fences):"
         "\n" + str(SCHEMA)
@@ -39,12 +39,10 @@ def redact(text: str):
         resp = _client().messages.create(
             model=model,
             max_tokens=1024,
-            # `temperature` is deprecated on Claude Opus 4.7 — omit so callers
-            # can target either the latest or older models with one adapter.
             system=SYSTEM + schema_hint,
             messages=[{"role": "user", "content": text}],
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"  claude request failed: {e}")
         return []
 
