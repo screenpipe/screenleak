@@ -4,6 +4,18 @@ All notable changes to ScreenLeak.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com).
 
+## [2026-12-04] — Privacy Filter v5 (`v61_multilingual_sensitive_int8` + `rfdetr_v122a`) & DLP-focused docs
+
+### Added
+- Documented **Privacy Filter v5** ([`screenpipe/privacy-filter#22`](https://github.com/screenpipe/privacy-filter/pull/22), `0.15.0-cpu.rc1`) across `README.md`, `docs/index.md`, and sub-bench leaderboards:
+  - **Text (`v61_multilingual_sensitive_int8`):** 35.6 MB gzipped 6-layer QInt8 ONNX (6.5x smaller than `v45_phase3`), zero rule heuristics. Reached **82.6%** strict zero-leak (645/781) and 0.776 Macro-F1 on the 1,001-case multilingual/secrets benchmark (0.92 ms CPU p50), **91.4% to 93.4%** compliance-framework zero-leak (HIPAA 91.4%, GDPR/CCPA/SOC 2 91.6%, PCI-DSS 93.4%), and **72.7%** consensus zero-leak on real desktop text (6.37 ms CPU p50, 4.3% clean-UI FP).
+  - **Vision (`rfdetr_v122a` + `pii_role_fusion_v4`):** 36.8 MB combined gzipped W16A32 ONNX (zero OCR). Cut unseen real-desktop leaks by **22%** vs `rfdetr_v54` (`48.4% -> 37.6%` at 0.30 on the 428-span sealed real-screen benchmark) with 0 negative-frame FPs under secrets-only at 0.50.
+- Added monochrome Screenpipe brand-aligned benchmark figure (`docs/assets/pii-v5-benchmark.png`).
+
+### Changed
+- Focused headline tables on **dedicated PII & DLP comparisons** (Screenpipe, GLiNER PII, OpenAI Privacy Filter, Google Cloud DLP, Microsoft Presidio, Tesseract+regex, Regex) and clearly labeled May 2026 frontier LLM runs (`gemini-3.1-pro-preview`, `gpt-5.5`, `claude-opus-4-7`) as historical May 2026 snapshots instead of current December 2026 baselines.
+- Aligned `docs/_includes/demo-widget.html` to Screenpipe's monochrome visual system (sharp corners, black/white controls).
+
 ## [2026-06-01] — image model rfdetr_v8 → rfdetr_v11
 
 ### Changed

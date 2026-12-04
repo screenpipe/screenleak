@@ -1,5 +1,7 @@
 # Leaderboard
 
+> **Note (2026-12-04):** Production Screenpipe Privacy Filter v5 (`v61_multilingual_sensitive_int8`, 35.6 MB gzipped QInt8 ONNX, [`screenpipe/privacy-filter#22`](https://github.com/screenpipe/privacy-filter/pull/22)) scores **82.6%** strict zero-leak (645/781) and **0.776** Macro-F1 on the expanded 1,001-case multilingual/secrets benchmark (**0.92 ms** CPU p50), **91.4% to 93.4%** compliance zero-leak (HIPAA 91.4%, GDPR/CCPA/SOC 2 91.6%, PCI-DSS 93.4%), and **72.7%** consensus zero-leak on real desktop captures (**6.37 ms** CPU p50, 4.3% clean-UI FP). The v0 table below preserves the May 2026 ScreenLeak 422-case runs (frontier LLM rows `gemini`, `gpt5`, `claude` are May 2026 snapshots: `gemini-3.1-pro-preview`, `gpt-5.5`, `claude-opus-4-7`).
+
 Sorted by **zero-leak rate** (the % of cases with PII where ALL gold spans were caught — the metric that matters for privacy use cases). 95% bootstrap CI in brackets.
 
 | Adapter | Zero-leak (95% CI) | Oversmash | Easy | Medium | Hard | Macro-F1 | Micro-F1 | p50 (ms) | p95 (ms) |

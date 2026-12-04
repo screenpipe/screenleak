@@ -8,9 +8,18 @@ description: "A multi-modal benchmark measuring how well today's tools redact PI
 
 A multi-modal benchmark measuring how well today's tools redact PII from screen telemetry, screenshots, and computer-use traces
 
+## Privacy Filter v5 (December 2026)
+
+![Screenpipe Privacy Filter v5 benchmark comparison]({{ site.baseurl }}/assets/pii-v5-benchmark.png)
+
+Our latest production release ([`screenpipe/privacy-filter#22`](https://github.com/screenpipe/privacy-filter/pull/22)) ships two compact ONNX models under 40 MB gzipped each, running on standard CPUs inside hardware-attested Tinfoil confidential-compute enclaves:
+
+- **Text PII (`v61_multilingual_sensitive_int8`, 35.6 MB gzipped):** 0.92 ms CPU p50 on our 1,001-case benchmark (6.37 ms on real desktop captures), **82.6%** strict zero-leak overall, **91.4% to 93.4%** compliance zero-leak (HIPAA 91.4%, GDPR/CCPA/SOC 2 91.6%, PCI-DSS 93.4%), and **72.7%** consensus zero-leak on real desktop text at 4.3% clean-UI false positives.
+- **Vision PII (`rfdetr_v122a` + `pii_role_fusion_v4`, 36.8 MB combined gzipped, zero OCR):** cuts unseen real-desktop leaks by **22%** vs our prior baseline (`48.4% -> 37.6%` at 0.30 on the 428-span sealed real-screen eval), with 0 negative-frame false positives under secrets-only at 0.50.
+
 ## Try it — redact PII in your browser
 
-Paste a captured string or drop in a screenshot and watch the actual local models black out PII, right here. Everything runs in your browser — nothing is uploaded.
+Paste a captured string or drop in a screenshot and watch the mirrored HuggingFace models black out PII directly in your browser (nothing is uploaded). Production v5 sub-40 MB models ship in [`screenpipe/privacy-filter`](https://github.com/screenpipe/privacy-filter).
 
 {% include demo-widget.html %}
 
@@ -18,7 +27,7 @@ Paste a captured string or drop in a screenshot and watch the actual local model
 
 Each adapter scored on every surface where it operates. Composite = mean across the three surfaces; the trace surface is the weakest link and caps every row.
 
-| Framework | Text (`v45_phase3`) | Image (`rfdetr_v11`) | Trace (`gpt5`) | **Composite** |
+| Framework | Text (`v45_phase3`) | Image (`rfdetr_v11`) | Trace (May 2026 LLM snapshot) | **Composite** |
 |---|---:|---:|---:|---:|
 | HIPAA   | 91.8% | 98.8% | 76.0% | **88.9%** |
 | GDPR    | 90.2% | 98.8% | 68.0% | 85.7% |
@@ -29,38 +38,37 @@ Each adapter scored on every surface where it operates. Composite = mean across 
 
 Same label-subset dict ([`scoring/frameworks.py`](https://github.com/screenpipe/screenleak/blob/main/scoring/frameworks.py)) applied across all three sub-benches. Numbers are zero-leak rates on the private val sets (422 text · 221 image · 25 trace). Full breakdown: [`results/framework_coverage.md`](https://github.com/screenpipe/screenleak/blob/main/results/framework_coverage.md).
 
-## Per-surface — three different problems, three different profiles
+## Per-surface — dedicated PII & DLP tools
 
-### 1. They detect PII fine. So can a 278 MB local model.
+### 1. Text PII redaction on desktop telemetry
 
-n=422 desktop telemetry strings (window titles, AX nodes, OCR fragments), hand-labeled, **13 categories** (the 13th, `private_sensitive`, covers GDPR Art. 9 / non-Safe-Harbor PHI). 95 % bootstrap CI in brackets:
+n=422 desktop telemetry strings (window titles, AX nodes, OCR fragments), hand-labeled, **13 categories** (including `private_sensitive` for GDPR Art. 9 / non-Safe-Harbor PHI).
 
-| Model | Zero-leak | macro-F1 |
-|---|---:|---:|
-| **Gemini 3.1 Pro** | **91.0%** (88.1 – 93.9%) | 0.847 |
-| GPT-5.5 | 90.7% (87.8 – 93.6%) | 0.847 |
-| Claude Opus 4.7 | 87.8% (84.1 – 91.0%) | 0.809 |
-| **`v45_phase3`** ⭐ local | **86.7%** framework-avg | 0.78 |
-| `privacy_filter_ft_v6` (1.4 B) | 80.9% (76.5 – 84.9%) | 0.724 |
-| Google Cloud DLP | **37.7%** | 0.236 |
-| Microsoft Presidio | 35.4% | 0.199 |
-| Regex baseline | 33.9% | 0.565 |
+| Model | Zero-leak | macro-F1 | Latency (p50) |
+|---|---:|---:|---:|
+| **Screenpipe `v61` (v5, 35.6 MB)** | **82.6%** (1,001-case) / **91.4–93.4%** compliance | 0.776 | **0.9–6.4 ms CPU** |
+| **Screenpipe `v45_phase3`** (ScreenLeak v0) | **86.7%** framework-avg | 0.780 | 9 ms CPU |
+| `privacy_filter_ft_v6` (1.4 B) | 80.9% (76.5 – 84.9%) | 0.724 | 54 ms |
+| GLiNER PII | 62.6% (57.1 – 67.5%) | 0.444 | 104 ms |
+| OpenAI Privacy Filter (1.5 B base) | 38.6% (33.6 – 43.8%) | 0.346 | 22 ms |
+| Google Cloud DLP | 37.7% | 0.236 | 84 ms |
+| Microsoft Presidio | 35.4% | 0.199 | 6 ms |
+| Regex baseline | 33.9% | 0.565 | < 1 ms |
 
-**`v45_phase3`** is a 278 MB INT8 ONNX (xlm-roberta-base fine-tune), 9 ms p50 on CPU, runs offline — within 5 points of frontier APIs at zero per-call cost. The two flagship commercial PII products (Cloud DLP, Presidio) barely beat regex — built for documents, not screen telemetry.
+Commercial DLP tools (Google Cloud DLP, Microsoft Presidio) barely beat regex because they were built for static documents, not screen telemetry. Historical May 2026 frontier LLM runs (`gemini-3.1-pro-preview` 91.0% at 3,754 ms, `gpt-5.5` 90.7% at 2,173 ms, `claude-opus-4-7` 87.8% at 1,550 ms) are archived in [`text/results/leaderboard.md`](https://github.com/screenpipe/screenleak/blob/main/text/results/leaderboard.md).
 
-### 2. They can't find PII in pixels. A specialized detector can.
+### 2. Screenshot PII redaction in pixels
 
-n=190 PII-bearing screenshots of real-shape apps. IoU ≥ 0.30. 95 % Wilson CI in brackets:
+n=190 PII-bearing screenshots of real-shape apps. IoU >= 0.30. 95% Wilson CI in brackets:
 
 | Model | Zero-leak | Oversmash |
 |---|---:|---:|
-| **`rfdetr_v11`** (local, 28 M) | **98.9%** (96.2 – 99.7%) | 0.0% |
-| Gemini 3.1 Pro | 4.2% (2.1 – 8.1%) | 9.7% |
-| GPT-5.5 | 3.2% (1.5 – 6.7%) | 22.6% |
+| **Screenpipe Vision (`rfdetr_v11`)** | **98.9%** (96.2 – 99.7%) | 0.0% |
 | Google Cloud DLP | 2.6% (1.1 – 6.0%) | 19.4% |
 | Tesseract OCR + 16 regex | 2.6% (1.1 – 6.0%) | 3.2% |
-| Claude Opus 4.7 | 2.1% (0.8 – 5.3%) | 35.5% |
 | Microsoft Presidio | 0.5% (0.1 – 2.9%) | 48.4% |
+
+Historical May 2026 frontier vision API runs (`gemini-3.1-pro-preview` 4.2%, `gpt-5.5` 3.2%, `claude-opus-4-7` 2.1%) are archived in [`image/results/leaderboard.md`](https://github.com/screenpipe/screenleak/blob/main/image/results/leaderboard.md). In December 2026, Privacy Filter v5 (`rfdetr_v122a` + `pii_role_fusion_v4`, 36.8 MB combined gzipped) cut unseen real-desktop leaks by another 22% vs our prior baseline.
 
 
 ## Methodology, briefly

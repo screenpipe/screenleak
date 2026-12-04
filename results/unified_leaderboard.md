@@ -1,5 +1,7 @@
 # ScreenLeak — Unified Leaderboard
 
+> **Update (2026-12-04):** Production Screenpipe Privacy Filter v5 ([`screenpipe/privacy-filter#22`](https://github.com/screenpipe/privacy-filter/pull/22)) ships two sub-40 MB ONNX models: `v61_multilingual_sensitive_int8` (35.6 MB gzipped, 0.92 ms CPU p50, **82.6%** zero-leak on 1,001-case bench, **91.4% to 93.4%** HIPAA/GDPR/CCPA/SOC 2/PCI-DSS, **72.7%** real-desktop consensus zero-leak) and `rfdetr_v122a` + `pii_role_fusion_v4` (36.8 MB combined gzipped, zero OCR, **-22%** unseen real-desktop leaks vs `rfdetr_v54`). Frontier LLM rows below (`gpt5`, `claude`, `gemini`) are historical May 2026 snapshots (`gpt-5.5`, `claude-opus-4-7`, `gemini-3.1-pro-preview`).
+
 Higher is better across all three columns. "—" = adapter not run on that sub-bench. See per-sub-bench tables for CIs and per-category breakdowns.
 
 | Model | Text zero-leak | Image zero-leak | Trace no-leak | Local? |

@@ -2,7 +2,9 @@
 
 Sorted by **per-image zero-leak** at IoU ≥ 0.3. Zero-leak = fraction of PII-bearing images where the redactor caught EVERY gold region (with a label that maps to the gold's). 95% Wilson confidence interval shown (n=190 PII-bearing images).
 
-> **Note (2026-06-01):** the published ScreenLeak headline now uses **`rfdetr_v11`** (realworld-augmented RF-DETR-Nano, 512×512): **98.9% zero-leak** (96.2–99.7%), 0.0% oversmash, 0.984 macro-F1, 0.991 micro-F1, ~120 ms p50. The `rfdetr` row below is the in-repo default checkpoint **v8** (320×320), kept for out-of-the-box reproduction until v11 is mirrored to the public HF repo. See [`CHANGELOG.md`](../../CHANGELOG.md).
+> **Note (2026-12-04):** Production Screenpipe Privacy Filter v5 (`rfdetr_v122a` + `pii_role_fusion_v4`, 36.8 MB combined gzipped, zero OCR, [`screenpipe/privacy-filter#22`](https://github.com/screenpipe/privacy-filter/pull/22)) cuts unseen real-desktop leaks by **22%** vs `rfdetr_v54` (`48.4% -> 37.6%` at 0.30 on the 428-span sealed real-screen benchmark) with 0 negative-frame FPs under secrets-only at 0.50. Frontier vision rows below (`gemini`, `gpt5`, `claude`) are May 2026 snapshots (`gemini-3.1-pro-preview`, `gpt-5.5`, `claude-opus-4-7`).
+>
+> **Note (2026-06-01):** the published ScreenLeak headline uses **`rfdetr_v11`** (realworld-augmented RF-DETR-Nano, 512×512): **98.9% zero-leak** (96.2–99.7%), 0.0% oversmash, 0.984 macro-F1, 0.991 micro-F1, ~120 ms p50. The `rfdetr` row below is the in-repo default checkpoint **v8** (320×320), kept for out-of-the-box reproduction until newer weights are mirrored to HuggingFace. See [`CHANGELOG.md`](../../CHANGELOG.md).
 
 | Adapter | Zero-leak (95% CI) | Oversmash | Macro-F1 | Micro-F1 | p50 (ms) | p95 (ms) |
 |---|---:|---:|---:|---:|---:|---:|
