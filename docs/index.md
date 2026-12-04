@@ -10,7 +10,9 @@ A multi-modal benchmark measuring how well today's tools redact PII from screen 
 
 ## Privacy Filter v5 (December 2026)
 
-![Screenpipe Privacy Filter v5 benchmark comparison]({{ site.baseurl }}/assets/pii-v5-benchmark.png)
+<div class="figure-wide">
+  <img src="{{ site.baseurl }}/assets/pii-v5-benchmark.png" alt="Screenpipe Privacy Filter v5 benchmark comparison" width="3200" height="1920">
+</div>
 
 Our latest production release ([`screenpipe/privacy-filter#22`](https://github.com/screenpipe/privacy-filter/pull/22)) ships two compact ONNX models under 40 MB gzipped each, running on standard CPUs inside hardware-attested Tinfoil confidential-compute enclaves:
 

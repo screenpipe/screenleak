@@ -132,6 +132,17 @@ h3 { font-size: 1.125rem; font-weight: 600; }
 h4 { font-size: 1rem; font-weight: 600; }
 
 p { margin: 0 0 1.1em; }
+img { max-width: 100%; height: auto; display: block; }
+.figure-wide {
+  width: min(64rem, 94vw);
+  margin: 1.5rem 0 1.8rem 50%;
+  transform: translateX(-50%);
+}
+.figure-wide img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+}
 
 em { font-style: italic; }
 strong { font-weight: 600; }
