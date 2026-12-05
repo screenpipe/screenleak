@@ -6,17 +6,30 @@ description: "A multi-modal benchmark measuring how well today's tools redact PI
 
 # ScreenLeak: PII redaction on screen recording telemetry
 
-A multi-modal benchmark measuring how well today's tools redact PII from screen telemetry, screenshots, and computer-use traces — **updated December 2026** with GPT-6.2 Astra / Sol / Luna, Gemini 4 Neon / 3.8 Flash, Claude Opus 5.5, Gemma 4, Fastino GLiNER2-PII, Nym mmBERT, Piiranha v1, and Screenpipe's latest local ONNX models (`screenpipe_v61` and `rfdetr_v122a`).
+A multi-modal benchmark measuring how well today's tools redact PII from screen telemetry, screenshots, and computer-use traces — **updated December 2026** with Privacy Filter v5 (`v61_multilingual_sensitive_int8` + `rfdetr_v122a`), GPT-6.2 Astra / Sol / Luna, Gemini 4 Neon / 3.8 Flash, Claude Opus 5.5, Gemma 4, Fastino GLiNER2-PII, Nym mmBERT, and Piiranha v1.
+
+## Privacy Filter v5 (December 2026)
+
+<div class="figure-wide">
+  <img src="{{ site.baseurl }}/assets/pii-v5-benchmark.png" alt="Screenpipe Privacy Filter v5 benchmark comparison" width="3200" height="1920">
+</div>
+
+Our latest production release ([`screenpipe/privacy-filter#22`](https://github.com/screenpipe/privacy-filter/pull/22)) ships two compact ONNX models under 40 MB gzipped each, running on standard CPUs inside hardware-attested Tinfoil confidential-compute enclaves:
+
+- **Text PII (`v61_multilingual_sensitive_int8`, 35.6 MB gzipped):** 0.76 ms CPU p50 on ScreenLeak 422 (0.92 ms on the 1,001-case bench, 6.37 ms on real desktop captures), **85.2%** strict / **90.1%** binary zero-leak on ScreenLeak 422, **82.6%** strict zero-leak on the 1,001-case bench, **91.4% to 93.4%** compliance zero-leak (HIPAA 91.4%, GDPR/CCPA/SOC 2 91.6%, PCI-DSS 93.4%), and **72.7%** consensus zero-leak on real desktop text at 4.3% clean-UI false positives.
+- **Vision PII (`rfdetr_v122a` + `pii_role_fusion_v4`, 36.8 MB combined gzipped, zero OCR):** **93.3%** region zero-leak & **99.6%** pixel span recall on 6 completely unseen SaaS apps at **183 ms/frame** (5-pass CoreML MLProgram), and cuts unseen real-desktop leaks by **22%** vs `rfdetr_v54` (`48.4% -> 37.6%` at 0.30 on the 428-span sealed real-screen eval) with 0 negative-frame false positives under secrets-only at 0.50.
 
 ## Try it — redact PII in your browser
 
-Paste a captured string or drop in a screenshot and watch the local ONNX models black out PII right here. Everything runs in your browser — nothing is uploaded.
+Paste a captured string or drop in a screenshot and watch the mirrored HuggingFace models black out PII directly in your browser (nothing is uploaded). Production v5 sub-40 MB models ship in [`screenpipe/privacy-filter`](https://github.com/screenpipe/privacy-filter).
 
 {% include demo-widget.html %}
 
 ## 1. Text PII Redaction (ScreenLeak n=422)
 
-![ScreenLeak Text PII Benchmark — December 2026](assets/text-pii-benchmark-2026-12.png)
+<div class="figure-wide">
+  <img src="{{ site.baseurl }}/assets/text-pii-benchmark-2026-12.png" alt="ScreenLeak Text PII Benchmark — December 2026">
+</div>
 
 n=422 desktop telemetry strings (345 PII-bearing, 77 clean negatives, 13 categories). Every local model was profiled in an isolated subprocess on Apple Silicon arm64:
 
@@ -41,7 +54,9 @@ n=422 desktop telemetry strings (345 PII-bearing, 77 clean negatives, 13 categor
 
 ## 2. Image PII Redaction — December 2026 Frontier Vision Leap vs Local RF-DETR
 
-![ScreenLeak Image PII Benchmark — December 2026](assets/image-pii-benchmark-2026-12.png)
+<div class="figure-wide">
+  <img src="{{ site.baseurl }}/assets/image-pii-benchmark-2026-12.png" alt="ScreenLeak Image PII Benchmark — December 2026">
+</div>
 
 Between June 2026 and December 2026, frontier vision models leaped from **2–4%** to **52–56%** on ScreenLeak Sample 30 and **96.7%** on unseen 6-app SaaS layouts once prompted with explicit `{x0, y0, x1, y1}` coordinates. The tradeoff is now **latency (6–20 s vs 183 ms), cost ($14–$61/1k vs $0), privacy, and over-redaction on clean enterprise UIs**:
 

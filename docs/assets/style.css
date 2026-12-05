@@ -41,6 +41,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
+  overflow-x: hidden;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-serif);
@@ -132,6 +133,24 @@ h3 { font-size: 1.125rem; font-weight: 600; }
 h4 { font-size: 1rem; font-weight: 600; }
 
 p { margin: 0 0 1.1em; }
+img { max-width: 100%; height: auto; display: block; }
+.figure-wide {
+  width: min(64rem, 94vw);
+  margin: 1.5rem 0 1.8rem 50%;
+  transform: translateX(-50%);
+}
+.figure-wide img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+}
+@media (max-width: 900px) {
+  .figure-wide {
+    width: 100%;
+    margin: 1.25rem 0 1.5rem;
+    transform: none;
+  }
+}
 
 em { font-style: italic; }
 strong { font-weight: 600; }
@@ -165,6 +184,7 @@ p code, li code, td code, th code {
   padding: 0.05em 0.35em;
   background: var(--code-bg);
   border: 1px solid var(--rule-soft);
+  overflow-wrap: anywhere;
 }
 pre {
   background: var(--code-bg);

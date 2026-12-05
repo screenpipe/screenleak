@@ -7,11 +7,22 @@
 
 > **A multi-modal benchmark measuring how well today's tools redact PII from screen telemetry, screenshots, and multi-step computer-use traces.**
 
-Blog: [screenpipe.github.io/screenleak](https://screenpipe.github.io/screenleak/) · Contact: `louis@screenpi.pe`
+Blog: [screenpipe.github.io/screenleak](https://screenpipe.github.io/screenleak/) · Production enclave: [github.com/screenpipe/privacy-filter](https://github.com/screenpipe/privacy-filter) · Contact: `louis@screenpi.pe`
 
-**▶ [Try the live demo](https://screenpipe.github.io/screenleak/demo/)** — redact text and screenshots **in your browser** with the local ONNX models. Nothing is uploaded.
+![Screenpipe Privacy Filter v5 benchmark comparison](docs/assets/pii-v5-benchmark.png)
 
-## December 2026 Refresh — Key Results
+**▶ [Try the live demo](https://screenpipe.github.io/screenleak/demo/)** — redact text and screenshots **in your browser** (runs the mirrored HuggingFace checkpoints; nothing is uploaded).
+
+## Privacy Filter v5 (December 2026)
+
+Our latest production release ([`screenpipe/privacy-filter#22`](https://github.com/screenpipe/privacy-filter/pull/22), `0.15.0-cpu.rc1`) ships two compact ONNX models under 40 MB gzipped each, running on standard CPUs inside hardware-attested Tinfoil confidential-compute enclaves with zero GPUs required:
+
+| Model | Artifact size (gzip) | Latency | Verified v5 evaluation |
+|---|---:|---:|---|
+| **Text PII** (`v61_multilingual_sensitive_int8`, 6-layer QInt8 ONNX, zero rule heuristics) | **35.6 MB** (6.5× smaller than `v45_phase3`) | **0.76 ms** p50 (ScreenLeak 422) / **0.92 ms** (1,001-case) / **6.37 ms** (real desktop) | **85.2%** strict / **90.1%** binary zero-leak on ScreenLeak 422; **82.6%** strict zero-leak (645/781) on 1,001-case multilingual/secrets bench; **91.4%–93.4%** compliance zero-leak (HIPAA 91.4%, GDPR/CCPA/SOC 2 91.6%, PCI-DSS 93.4%); **72.7%** consensus zero-leak on real desktop text at 4.3% clean-UI FP |
+| **Vision PII** (`rfdetr_v122a` + `pii_role_fusion_v4`, 768×768 W16A32 ONNX, zero OCR) | **36.8 MB** combined | **183 ms** (5-pass CoreML MLProgram) / CPU enclave | **93.3%** region zero-leak & **99.6%** pixel span recall on 6 unseen SaaS apps (3× fewer FP boxes on clean screens than GPT-6.2 Astra / Gemini 4 Neon); cuts unseen real-desktop leaks by **22%** vs `rfdetr_v54` (`48.4% -> 37.6%` at 0.30 on 428-span sealed real-screen eval), 0 negative-frame FPs under secrets-only at 0.50 |
+
+## December 2026 Refresh — Frontier, Open-Weights & OSS PII Comparison
 
 ![ScreenLeak Text PII Benchmark — December 2026](docs/assets/text-pii-benchmark-2026-12.png)
 
@@ -19,7 +30,7 @@ Blog: [screenpipe.github.io/screenleak](https://screenpipe.github.io/screenleak/
 
 ### 1. Text PII — ScreenLeak Full (n=422: 345 PII + 77 clean negatives)
 
-Zero-leak alone is half the picture; local size, Peak RSS, CPU, latency, and API $/1k calls are the other half. All local adapters were profiled in isolated subprocesses on Apple Silicon arm64.
+Zero-leak alone is half the picture; local size, Peak RSS, CPU, latency, and API $/1k calls determine what can run on live desktop streams. All local adapters were profiled in isolated subprocesses on Apple Silicon arm64.
 
 | Adapter | Local | Strict ZL | Binary ZL | Oversmash (FP) | Macro-F1 | Disk | Peak RSS | Avg CPU | p50 | $/1k calls |
 |---|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -29,10 +40,11 @@ Zero-leak alone is half the picture; local size, Peak RSS, CPU, latency, and API
 | `gpt-6.2-astra` | ❌ | 92.8% | 97.1% | 3.9% | 0.915 | — | — | — | 2,841 ms | $4.95 |
 | `gpt-6.2-sol` | ❌ | 92.8% | 96.5% | 3.9% | 0.904 | — | — | — | 1,545 ms | $1.48 |
 | `gemma-4-31b-it` *(open-weights)* | ❌ | 91.2% | 96.5% | 3.9% | 0.921 | — | — | — | 10,218 ms | $0 (free tier) |
-| **`screenpipe_v61`** ⭐ | ✅ | **85.2%** | **90.1%** | **3.9%** | **0.872** | **42.9 MB** | **549 MB** | 393% | **0.76 ms** | **$0** |
+| **`screenpipe_v61`** ⭐ | ✅ | **85.2%** | **90.1%** | **3.9%** | **0.872** | **42.9 MB** *(35.6 MB gz)* | **549 MB** | 393% | **0.76 ms** | **$0** |
 | `gliner2_pii` *(Fastino, OSS)* | ✅ | 67.0% | 79.1% | 68.8% | 0.543 | 1,187 MB | 3,031 MB | 47% | 148.7 ms | $0 |
 | `nym_mmbert_base` *(OSS)* | ✅ | 62.9% | 79.7% | 41.6% | 0.402 | 1,188 MB | 1,226 MB | 60% | 50.3 ms | $0 |
 | `gliner_pii` *(urchade, OSS)* | ✅ | 61.7% | 74.5% | 79.2% | 0.476 | 1,106 MB | 2,808 MB | 86% | 85.0 ms | $0 |
+| `privacy_filter` *(OpenAI base, 1.5B)* | ✅ | 38.6% | — | 9.1% | 0.346 | ~1,400 MB | ~6,000 MB | — | 22 ms | $0 |
 | `gcp_dlp` *(Jun '26)* | ❌ | 37.7% | — | 11.7% | 0.236 | — | — | — | 84 ms | ~$1–$3 |
 | `regex` | ✅ | 33.9% | 36.5% | 1.3% | 0.598 | <0.1 MB | 26 MB | 98% | 0.01 ms | $0 |
 | `presidio` *(spaCy sm)* | ✅ | 30.7% | 52.2% | 48.0% | 0.245 | 12.8 MB | 473 MB | 58% | 5.6 ms | $0 |
@@ -55,15 +67,15 @@ Between June 2026 and December 2026, frontier vision models jumped from **2–4%
 | `ocr + gliner2_pii` | ✅ | 3.3% | 78.2% | 26.97 | 28.0% | 66.9% | 1.9–4.8 s | 3,030 MB | $0 |
 | `ocr + presidio` | ✅ | 0.0% | 58.8% | 17.97 | 0.0% | 46.6% | 185 ms | 473 MB | $0 |
 
-*Note on `rfdetr_v122a` localizer vs per-class filtering: `rfdetr_v122a` is trained as a blanket pixel localizer — it masks **99.6%** of PII pixels on unseen SaaS layouts (`93.3%` region zero-leak) with 3× fewer false-positive boxes on clean UIs than GPT-6.2 Astra / Gemini 4 Neon, but its per-class strict zero-leak on unseen layouts is 3.3% (vs 96.7% for frontier VLMs). For blanket visual redaction, local RF-DETR runs at 183 ms (5-pass CoreML MLProgram) and $0/frame; for selective per-class policy filtering, a System-2 VLM verifier is needed.*
+*Note on `rfdetr_v122a` localizer vs per-class filtering: `rfdetr_v122a` is trained as a blanket pixel localizer — it masks **99.6%** of PII pixels on unseen SaaS layouts (`93.3%` region zero-leak) with 3× fewer false-positive boxes on clean UIs than GPT-6.2 Astra / Gemini 4 Neon, while its per-class strict zero-leak on unseen layouts is 3.3% (vs 96.7% for frontier VLMs). For blanket visual redaction, local RF-DETR runs at 183 ms (5-pass CoreML MLProgram) and $0/frame; for selective per-class policy filtering, a System-2 VLM verifier is needed.*
 
 ## Findings
 
-**1. A 42.9 MB local ONNX model beats every open-source PII model on the internet by +18 to +70 pts and matches frontier LLMs on secrets, URLs, and companies.** On the 422-case text bench, `screenpipe_v61` hits **85.2% strict / 90.1% binary zero-leak** at **0.76 ms p50** and **549 MB Peak RSS** — beating `fastino/gliner2-privacy-filter-PII-multi` (67.0% strict, 68.8% FP, 148.7 ms, 3,031 MB RSS), `mmBERT-base` (62.9%), `gliner_multi_pii` (61.7%), `presidio` (30.7%), and `piiranha_v1` (17.1%). It beats GPT-6.2 Astra and Gemini 4 Neon on `secret` (**93%** vs 79%), `private_url` (**100%** vs 85%), and `private_company` (**86%** vs 84%).
+**1. A 42.9 MB (35.6 MB gz) local ONNX model beats every open-source PII model on the internet by +18 to +70 pts and beats frontier LLMs on secrets, URLs, and companies.** On the 422-case text bench, `screenpipe_v61` hits **85.2% strict / 90.1% binary zero-leak** at **0.76 ms p50** and **549 MB Peak RSS** — beating `fastino/gliner2-privacy-filter-PII-multi` (67.0% strict, 68.8% FP, 148.7 ms, 3,031 MB RSS), `mmBERT-base` (62.9%), `gliner_multi_pii` (61.7%), `presidio` (30.7%), and `piiranha_v1` (17.1%). It beats GPT-6.2 Astra and Gemini 4 Neon on `secret` (**93%** vs 79%), `private_url` (**100%** vs 85%), and `private_company` (**86%** vs 84%).
 
 **2. Frontier vision models solved pixel-level boxing in late 2026 — at 6–20 s/frame and $14–$61 per 1k frames.** In June 2026 every frontier VLM scored 2–4%. In December 2026, GPT-6.2 Astra, GPT-6.2 Sol, Gemini 4 Neon, and Claude Opus 5.5 hit **52–56%** on ScreenLeak Sample 30 and **87–96.7%** on unseen 6-app SaaS UIs. Screenpipe's 52.9 MB local zero-OCR `rfdetr_v122a` matches their **99.6% vs 99.8%** pixel span recall on unseen SaaS apps at **183 ms/frame (CoreML MLProgram)**, **$0/frame**, and **3× fewer false positives** on clean counterfactual screens.
 
-**3. Frontier APIs still leak PII in multi-turn agent traces.** On 25 multi-turn traces (June 2026 baseline), GPT-5.5 leaks observed PII in 36% of traces (64% no-leak), Claude Opus 4.7 in 64%, and Gemini 3.1 Pro in 80%. See [`THREAT_MODEL.md`](THREAT_MODEL.md) and [`LIMITATIONS.md`](LIMITATIONS.md).
+**3. Frontier APIs still leak PII in multi-turn agent traces.** On 25 multi-turn traces (May 2026 baseline), GPT-5.5 leaks observed PII in 36% of traces (64% no-leak), Claude Opus 4.7 in 64%, and Gemini 3.1 Pro in 80%. See [`THREAT_MODEL.md`](THREAT_MODEL.md) and [`LIMITATIONS.md`](LIMITATIONS.md).
 
 ## Three sub-benches
 

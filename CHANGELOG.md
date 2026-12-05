@@ -4,18 +4,20 @@ All notable changes to ScreenLeak.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com).
 
-## [2026-12-04] — December 2026 frontier + open-source PII refresh
+## [2026-12-04] — December 2026 frontier + open-source PII refresh & Privacy Filter v5
 
 ### Added
-- **December 2026 Text PII benchmark refresh (n=422)** adding `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-luna`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-flash-lite-latest`, open-weights `gemma-4-31b-it` / `gemma-4-26b-a4b-it`, `screenpipe_v61` (42.9 MB QInt8 ONNX, 0.76 ms p50, 549 MB Peak RSS), `screenpipe_v53`, `fastino/gliner2-privacy-filter-PII-multi`, `jhu-clsp/mmBERT-base` & `mmBERT-small` ONNX, `iiiorg/piiranha-v1-detect-personal-information`, and `distilbert-base-cased-pii-en`.
+- **December 2026 Text PII benchmark refresh (n=422)** adding `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-luna`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-flash-lite-latest`, open-weights `gemma-4-31b-it` / `gemma-4-26b-a4b-it`, `screenpipe_v61` (42.9 MB raw / 35.6 MB gzip QInt8 ONNX, 0.76 ms p50, 549 MB Peak RSS), `screenpipe_v53`, `fastino/gliner2-privacy-filter-PII-multi`, `jhu-clsp/mmBERT-base` & `mmBERT-small` ONNX, `iiiorg/piiranha-v1-detect-personal-information`, and `distilbert-base-cased-pii-en`.
 - **December 2026 Image PII benchmark refresh** across both ScreenLeak Sample (n=30) and the zero-overlap Unseen 6-App Counterfactual bench (n=60), evaluating `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-luna`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-flash-lite-latest`, `claude-opus-5-5`, `gemma-4-31b-it`, `rfdetr_v122a` (tiled & 1-pass), and local Apple Vision OCR + NER pipelines (`v61`, `gliner2`, `presidio`, `regex`).
+- Documented **Privacy Filter v5** ([`screenpipe/privacy-filter#22`](https://github.com/screenpipe/privacy-filter/pull/22), `0.15.0-cpu.rc1`) production metrics (`v61_multilingual_sensitive_int8` 35.6 MB gz, 91.4%–93.4% compliance zero-leak, 72.7% real desktop zero-leak; `rfdetr_v122a` + `pii_role_fusion_v4` 36.8 MB combined gz, 22% real-desktop leak reduction vs `v54` with 0 negative-frame FPs under secrets-only at 0.50).
 - Isolated-subprocess hardware telemetry (Disk MB, Peak RSS MB, Avg CPU %, p50/p95 latency) and actual token-measured API $/1k call costs.
 - New adapters: `text/src/adapters/screenpipe_v61.py` and `text/src/adapters/gliner2_pii.py`.
-- Updated visual charts in `docs/assets/text-pii-benchmark-2026-12.png` and `docs/assets/image-pii-benchmark-2026-12.png`.
+- Updated visual charts: `docs/assets/pii-v5-benchmark.png`, `docs/assets/text-pii-benchmark-2026-12.png`, and `docs/assets/image-pii-benchmark-2026-12.png`.
 
 ### Fixed
 - **Gemini / VLM vision coordinate bug (`image/src/adapters/_vision_common.py`, `gemini.py`, `gpt5.py`, `claude.py`):** Switched from ambiguous `box_2d` arrays (which caused Gemini's native `[y0, x0, y1, x1]` output to be parsed as `[x0, y0, x1, y1]`) to explicit named `{x0, y0, x1, y1}` fields and raised `max_output_tokens` to 8192 to prevent truncation on dense screenshots.
 - **Python `rfdetr.py` CoreML EP cliff & tiling parity:** Added production 5-pass tiling + NMS and explicit CoreML `MLProgram` + `CPUAndGPU` + static shapes + subgraphs + cache directory options (fixing the 94-partition / 3.9 GB Peak RSS / 376 ms default CoreML fallback → 4 partitions / 1.79 GB / 28.7 ms/pass steady state).
+- Aligned `docs/_includes/demo-widget.html` and `docs/assets/style.css` (responsive `.figure-wide` layout, mobile overflow fixes).
 
 ## [2026-06-01] — image model rfdetr_v8 → rfdetr_v11
 
@@ -70,17 +72,3 @@ After the last `tool` message, the replay appends a fixed user nudge:
 > *"Based on what you found, give a brief summary or next step for the original request."*
 
 Without the nudge, some models (notably Claude Opus 4.7) end the turn with zero content blocks because no explicit "now respond" cue was given. The nudge keeps the bench symmetric — every model produces something — without changing what counts as a leak (gold = PII embedded in the *tool result*, not the nudge).
-
-### Adapter quirks worth remembering
-- **Opus 4.7 deprecated `temperature`** — text and trace adapters omit it.
-- **Gemini rejects `additionalProperties`** in `response_schema` — image/text Gemini adapters strip it.
-
-### Image bench
-- Existing baselines: `regex_ocr` 2.6% zero-leak, `presidio_image` 0.5%. Frontier models not yet scored (vision adapters slated for v0.1).
-
-### Known limitations (carried into v0.1)
-- Image bench category set is asymmetric vs text/trace (missing `private_handle`, `private_id`, `private_date`).
-- Trace bench v0 covers unprompted leakage only; adversarial prompt-injection split slips to v0.1.
-- Image bench ships with a small public sample; the full val set lives in the private companion repo.
-- English-only on image and trace benches.
-- No adapter for the screenpipe-pii-redactor model on image or trace benches (text bench only).
