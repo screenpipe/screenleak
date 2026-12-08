@@ -8,16 +8,16 @@ description: "A multi-modal benchmark measuring how well today's tools redact PI
 
 A multi-modal benchmark measuring how well today's tools redact PII from screen telemetry, screenshots, and computer-use traces — **updated December 2026** with Privacy Filter v5 (`v61_multilingual_sensitive_int8` + `rfdetr_v122a`), GPT-6.2 Astra / Sol / Luna, Gemini 4 Neon / 3.8 Flash, Claude Opus 5.5, Gemma 4, Fastino GLiNER2-PII, Nym mmBERT, and Piiranha v1.
 
-## Privacy Filter v5 (December 2026)
+## Privacy Filter v5.3 — Pure-Rust Enclave (`v0.19.0-cpu.rc1`, December 2026)
 
 <div class="figure-wide">
   <img src="{{ site.baseurl }}/assets/pii-v5-benchmark.png" alt="Screenpipe Privacy Filter v5 benchmark comparison" width="3200" height="1920">
 </div>
 
-Our latest production release ([`screenpipe/privacy-filter#22`](https://github.com/screenpipe/privacy-filter/pull/22)) ships two compact ONNX models under 40 MB gzipped each, running on standard CPUs inside hardware-attested Tinfoil confidential-compute enclaves:
+Our latest production release ([`screenpipe/privacy-filter` `v0.19.0-cpu.rc1`](https://github.com/screenpipe/privacy-filter/releases/tag/v0.19.0-cpu.rc1)) runs as a **100% pure-Rust** single-binary Axum + ONNX Runtime service (zero Python, zero OCR, zero GPUs) inside hardware-attested AMD SEV-SNP Tinfoil confidential-compute enclaves:
 
-- **Text PII (`v61_multilingual_sensitive_int8`, 35.6 MB gzipped):** 0.76 ms CPU p50 on ScreenLeak 422 (0.92 ms on the 1,001-case bench, 6.37 ms on real desktop captures), **85.2%** strict / **90.1%** binary zero-leak on ScreenLeak 422, **82.6%** strict zero-leak on the 1,001-case bench, **91.4% to 93.4%** compliance zero-leak (HIPAA 91.4%, GDPR/CCPA/SOC 2 91.6%, PCI-DSS 93.4%), and **72.7%** consensus zero-leak on real desktop text at 4.3% clean-UI false positives.
-- **Vision PII (`rfdetr_v122a` + `pii_role_fusion_v4`, 36.8 MB combined gzipped, zero OCR):** **93.3%** region zero-leak & **99.6%** pixel span recall on 6 completely unseen SaaS apps at **183 ms/frame** (5-pass CoreML MLProgram), and cuts unseen real-desktop leaks by **22%** vs `rfdetr_v54` (`48.4% -> 37.6%` at 0.30 on the 428-span sealed real-screen eval) with 0 negative-frame false positives under secrets-only at 0.50.
+- **Text PII (`v61` + `v69c` dual-backbone QInt8 ONNX):** **16.6 ms** CPU p50 (**0.76 ms** on `v61` 35.6 MB desktop), **90.4%** strict / **94.2%** binary zero-leak on ScreenLeak 422 with **1.3% oversmash FP** (lowest of any neural model, **0.918 Macro-F1**, beating Gemini Flash Lite 89.6%, Gemma 4 26B 88.8%, and Claude 87.8% at $0), and **87.5%** (683/781) on the 1,001-case bench at **5.9% FP**.
+- **Vision PII (`rfdetr_v130a` + `pii_role_fusion_v4` + native `1:1` `pii_crop_verifier_v8`, 39.2 MB combined gz, zero OCR):** **85.7%** visible-only frontier secret recall with **0/20 clean FP** (strictly beating Gemini 4 Neon's 1/20 FP), **1/64** cross-OS clean FP (`0.011%` masked area), **0** harmless tokens destroyed under secrets-only on 428-span sealed real-screen eval, and **1.77 s** 5-tile parallel CPU enclave latency (**183 ms** CoreML).
 
 ## Try it — redact PII in your browser
 
@@ -41,6 +41,7 @@ n=422 desktop telemetry strings (345 PII-bearing, 77 clean negatives, 13 categor
 | GPT-6.2 Astra | ❌ | 92.8% | 97.1% | 3.9% | 0.915 | — | — | 2,841 ms | $4.95 |
 | GPT-6.2 Sol | ❌ | 92.8% | 96.5% | 3.9% | 0.904 | — | — | 1,545 ms | $1.48 |
 | Gemma 4 31B *(open-weights)* | ❌ | 91.2% | 96.5% | 3.9% | 0.921 | — | — | 10,218 ms | $0 (free) |
+| **`screenpipe v0.19 (v61+v69c)`** ⭐ | ✅ | **90.4%** | **94.2%** | **1.3%** | **0.918** | **189.6 MB** | **833 MB** | **16.6 ms** | **$0** |
 | **`screenpipe_v61`** ⭐ | ✅ | **85.2%** | **90.1%** | **3.9%** | **0.872** | **42.9 MB** | **549 MB** | **0.76 ms** | **$0** |
 | Fastino GLiNER2-PII | ✅ | 67.0% | 79.1% | 68.8% | 0.543 | 1,187 MB | 3,031 MB | 148.7 ms | $0 |
 | Nym mmBERT-base | ✅ | 62.9% | 79.7% | 41.6% | 0.402 | 1,188 MB | 1,226 MB | 50.3 ms | $0 |
