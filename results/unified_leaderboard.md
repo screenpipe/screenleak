@@ -19,8 +19,8 @@ Higher is better across all three columns. "—" = adapter not run on that sub-b
 | `gcp_dlp` | 37.7% | 2.6% | — | ❌ |
 | `regex_ocr` | — | 0.0% | — | ✅ |
 | `presidio_image` | — | 0.0% | — | ✅ |
+| **`screenpipe_v0_19_enclave`** | **90.4%** | — | — | ✅ |
 | `gemma_4_26b_a4b` | 88.8% | — | — | ❌ |
-| **`screenpipe_v0_18_enclave`** | **88.7%** | — | — | ✅ |
 | `screenpipe_v61` | 85.2% | — | — | ✅ |
 | `screenpipe_v53` | 84.6% | — | — | ✅ |
 | `privacy_filter_ft_v6` | 80.9% | — | — | ❌ |
@@ -57,7 +57,7 @@ Higher is better across all three columns. "—" = adapter not run on that sub-b
 | `regex_ocr` | `Apple Vision OCR + 16 regex (deterministic baseline)` |
 | `presidio_image` | `Apple Vision OCR + microsoft/presidio-analyzer` |
 | `gemma_4_26b_a4b` | `google/gemma-4-26b-a4b-it (open-weights MoE)` |
-| `screenpipe_v0_18_enclave` | `screenpipe/privacy-filter v0.18.0 pure-Rust dual-backbone v61 (6L-384) + v68a (12L-768) QInt8 ONNX (6.98 ms, 1.3% FP)` |
+| `screenpipe_v0_19_enclave` | `screenpipe/privacy-filter v0.19.0 pure-Rust dual-backbone v61 (6L-384) + v69c (12L-768) QInt8 ONNX (90.4% sZL, 1.3% FP, 16.6 ms)` |
 | `screenpipe_v61` | `screenpipe/pii-redactor v61_multilingual_sensitive_int8 (42.9 MB QInt8 ONNX, 0.76 ms)` |
 | `screenpipe_v53` | `screenpipe/pii-redactor v53_multilingual_sensitive_int8 (42.9 MB QInt8 ONNX)` |
 | `privacy_filter_ft_v6` | `screenpipe/pii-redactor v6 (fine-tune)` |
