@@ -13,14 +13,14 @@ Blog: [screenpipe.github.io/screenleak](https://screenpipe.github.io/screenleak/
 
 **▶ [Try the live demo](https://screenpipe.github.io/screenleak/demo/)** — redact text and screenshots **in your browser** (runs the mirrored HuggingFace checkpoints; nothing is uploaded).
 
-## Privacy Filter v5 (December 2026)
+## Privacy Filter v5.2 — Pure-Rust Enclave (`v0.18.0-cpu.rc1`, December 2026)
 
-Our latest production release ([`screenpipe/privacy-filter#22`](https://github.com/screenpipe/privacy-filter/pull/22), `0.15.0-cpu.rc1`) ships two compact ONNX models under 40 MB gzipped each, running on standard CPUs inside hardware-attested Tinfoil confidential-compute enclaves with zero GPUs required:
+Our latest production release ([`screenpipe/privacy-filter` `v0.18.0-cpu.rc1`](https://github.com/screenpipe/privacy-filter/releases/tag/v0.18.0-cpu.rc1)) runs as a **100% pure-Rust** single-binary Axum + ONNX Runtime service (zero Python, zero runtime OCR, zero GPUs) inside hardware-attested AMD SEV-SNP Tinfoil confidential-compute enclaves, with the same zero-OCR vision stack shipping locally on desktop (`crates/screenpipe-redact`):
 
-| Model | Artifact size (gzip) | Latency | Verified v5 evaluation |
+| Model | Artifact size | Latency | Verified evaluation |
 |---|---:|---:|---|
-| **Text PII** (`v61_multilingual_sensitive_int8`, 6-layer QInt8 ONNX, zero rule heuristics) | **35.6 MB** (6.5× smaller than `v45_phase3`) | **0.76 ms** p50 (ScreenLeak 422) / **0.92 ms** (1,001-case) / **6.37 ms** (real desktop) | **85.2%** strict / **90.1%** binary zero-leak on ScreenLeak 422; **82.6%** strict zero-leak (645/781) on 1,001-case multilingual/secrets bench; **91.4%–93.4%** compliance zero-leak (HIPAA 91.4%, GDPR/CCPA/SOC 2 91.6%, PCI-DSS 93.4%); **72.7%** consensus zero-leak on real desktop text at 4.3% clean-UI FP |
-| **Vision PII** (`rfdetr_v122a` + `pii_role_fusion_v4`, 768×768 W16A32 ONNX, zero OCR) | **36.8 MB** combined | **183 ms** (5-pass CoreML MLProgram) / CPU enclave | **93.3%** region zero-leak & **99.6%** pixel span recall on 6 unseen SaaS apps (3× fewer FP boxes on clean screens than GPT-6.2 Astra / Gemini 4 Neon); cuts unseen real-desktop leaks by **22%** vs `rfdetr_v54` (`48.4% -> 37.6%` at 0.30 on 428-span sealed real-screen eval), 0 negative-frame FPs under secrets-only at 0.50 |
+| **Text PII — Enclave** (`v61` 6L-384 + `v68a` 12L-768 dual-backbone QInt8 ONNX) | **189.6 MB** raw (`v61` **35.6 MB** gz desktop) | **6.98 ms** p50 (`v61` alone **0.76 ms**) | **88.7%** strict / **92.2%** binary zero-leak on ScreenLeak 422 (**1.3%** oversmash FP — lowest of any neural model, **0.907** Macro-F1, beating Claude 87.8% and GPT-6.2 Sol F1 0.904 at **$0**); **687/781 (88.0%)** on 1,001-case multilingual/secrets bench at **5.0%** FP (`-39%` vs `v61`) |
+| **Vision PII — Zero-OCR Two-Stage** (`rfdetr_v130a` + `pii_role_fusion_v4` + native `1:1` `pii_crop_verifier_v8`, zero OCR) | **39.2 MB** combined gz (`< 40 MB`) | **183 ms** CoreML / **1.77 s** 5-tile parallel CPU enclave | **85.7%** visible-only frontier secret recall with **0/20 clean FP** (strictly beats Gemini 4 Neon's 1/20 FP on the 40-frame macOS+Windows head-to-head), **1/64** cross-OS clean FP (`0.011%` masked area), **0** harmless tokens destroyed under secrets-only on 428-span sealed real-screen eval, plus **93.3%** region ZL / **99.6%** pixel recall on 6 unseen SaaS apps |
 
 ## December 2026 Refresh — Frontier, Open-Weights & OSS PII Comparison
 
@@ -40,6 +40,7 @@ Zero-leak alone is half the picture; local size, Peak RSS, CPU, latency, and API
 | `gpt-6.2-astra` | ❌ | 92.8% | 97.1% | 3.9% | 0.915 | — | — | — | 2,841 ms | $4.95 |
 | `gpt-6.2-sol` | ❌ | 92.8% | 96.5% | 3.9% | 0.904 | — | — | — | 1,545 ms | $1.48 |
 | `gemma-4-31b-it` *(open-weights)* | ❌ | 91.2% | 96.5% | 3.9% | 0.921 | — | — | — | 10,218 ms | $0 (free tier) |
+| **`screenpipe v0.18 (v61+v68a)`** ⭐ | ✅ | **88.7%** | **92.2%** | **1.3%** | **0.907** | **189.6 MB** *(QInt8)* | **837 MB** | 380% | **6.98 ms** | **$0** |
 | **`screenpipe_v61`** ⭐ | ✅ | **85.2%** | **90.1%** | **3.9%** | **0.872** | **42.9 MB** *(35.6 MB gz)* | **549 MB** | 393% | **0.76 ms** | **$0** |
 | `gliner2_pii` *(Fastino, OSS)* | ✅ | 67.0% | 79.1% | 68.8% | 0.543 | 1,187 MB | 3,031 MB | 47% | 148.7 ms | $0 |
 | `nym_mmbert_base` *(OSS)* | ✅ | 62.9% | 79.7% | 41.6% | 0.402 | 1,188 MB | 1,226 MB | 60% | 50.3 ms | $0 |
