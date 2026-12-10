@@ -64,6 +64,7 @@ LOCAL = {
     "privacy_filter_ft_v4", "privacy_filter_ft_v5",
     "gliner_pii", "gliner2_pii", "moondream", "gemma4", "pixtral", "llama4",
     "rfdetr", "rfdetr_1pass", "screenpipe_v61", "screenpipe_v53",
+    "screenguard_vlm",
     "nym_mmbert_base", "nym_mmbert_small", "piiranha_v1", "distilbert_pii_en",
     "ocr_screenpipe_v61", "ocr_gliner2", "v45_phase3",
 }
@@ -95,6 +96,7 @@ ADAPTER_MODELS = {
     "distilbert_pii_en": "distilbert-base-cased-pii-en",
     "moondream": "vikhyatk/moondream2 (rev 2025-06-21)",
     "gemma4": "google/gemma-4-E2B-it",
+    "screenguard_vlm": "jagrit/ScreenGuard-VLM-4B-v3 (Apache-2.0 Qwen3-VL-4B)",
     "regex": "(deterministic baseline, no model)",
     "regex_ocr": "Apple Vision OCR + 16 regex (deterministic baseline)",
     "presidio": "microsoft/presidio-analyzer (spaCy en_core_web_sm)",
