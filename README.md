@@ -13,14 +13,14 @@ Blog: [screenpipe.github.io/screenleak](https://screenpipe.github.io/screenleak/
 
 **▶ [Try the live demo](https://screenpipe.github.io/screenleak/demo/)** — redact text and screenshots **in your browser** (runs the mirrored HuggingFace checkpoints; nothing is uploaded).
 
-## Privacy Filter v5.3 — Pure-Rust Enclave (`v0.19.0-cpu.rc1`, December 2026)
+## Privacy Filter v5.4 — Pure-Rust Enclave (`v0.22.0-cpu.rc1`, December 2026)
 
-Our latest production release ([`screenpipe/privacy-filter` `v0.19.0-cpu.rc1`](https://github.com/screenpipe/privacy-filter/releases/tag/v0.19.0-cpu.rc1)) runs as a **100% pure-Rust** single-binary Axum + ONNX Runtime service (zero Python, zero runtime OCR, zero GPUs) inside hardware-attested AMD SEV-SNP Tinfoil confidential-compute enclaves, with the same zero-OCR vision stack shipping locally on desktop (`crates/screenpipe-redact`):
+Our latest production release ([`screenpipe/privacy-filter` `v0.22.0-cpu.rc1`](https://github.com/screenpipe/privacy-filter/releases/tag/v0.22.0-cpu.rc1)) runs as a **100% pure-Rust** single-binary Axum + ONNX Runtime service (zero Python, zero runtime OCR, zero GPUs) inside hardware-attested AMD SEV-SNP Tinfoil confidential-compute enclaves, with the same zero-OCR vision stack shipping locally on desktop (`crates/screenpipe-redact`):
 
 | Model | Artifact size | Latency | Verified evaluation |
 |---|---:|---:|---|
-| **Text PII — Enclave** (`v61` 6L-384 + `v69c` 12L-768 dual-backbone QInt8 ONNX) | **189.6 MB** raw (`v61` **35.6 MB** gz desktop) | **16.6 ms** p50 (`v61` alone **0.76 ms**) | **90.4%** strict / **94.2%** binary zero-leak on ScreenLeak 422 (**1.3%** oversmash FP — lowest of any neural model, **0.918** Macro-F1, beating Gemini Flash Lite 89.6%, Gemma 4 26B 88.8%, and Claude 87.8% at **$0**); **683/781 (87.5%)** on 1,001-case multilingual/secrets bench at **5.9%** FP (`-28%` vs `v61`) |
-| **Vision PII — Zero-OCR Two-Stage** (`rfdetr_v130a` + `pii_role_fusion_v4` + native `1:1` `pii_crop_verifier_v8`, zero OCR) | **39.2 MB** combined gz (`< 40 MB`) | **183 ms** CoreML / **1.77 s** 5-tile parallel CPU enclave | **85.7%** visible-only frontier secret recall with **0/20 clean FP** (strictly beats Gemini 4 Neon's 1/20 FP on the 40-frame macOS+Windows head-to-head), **1/64** cross-OS clean FP (`0.011%` masked area), **0** harmless tokens destroyed under secrets-only on 428-span sealed real-screen eval, plus **93.3%** region ZL / **99.6%** pixel recall on 6 unseen SaaS apps |
+| **Text PII — Enclave** (`v61` 6L-384 + `v72b` 12L-768 confidence-gated dual-backbone QInt8 ONNX) | **189.6 MB** raw (`v61` **35.6 MB** gz desktop) | **4.14 ms** p50 (`v61` alone **0.76 ms**) | **95.4% (329/345)** strict / **96.5%** binary zero-leak on ScreenLeak 422 (**1.3% [1/77]** oversmash FP — lowest of any neural model, **0.965** Macro-F1, **#1 overall** ahead of `gpt-6-luna` 94.8%, `gemini-3.8-flash` 94.5%, `gemini-4-neon` 92.8%, and `gpt-6.2-astra` 92.8% at **$0**); **709/781 (90.8%)** on 1,001-case multilingual/secrets bench at **3.2% (7/220)** FP |
+| **Vision PII — Zero-OCR Two-Stage** (`rfdetr_v130a` + `pii_role_fusion_v4` + native `1:1` `pii_crop_verifier_v8`, zero OCR) | **39.2 MB** combined gz (`< 40 MB`) | **183 ms** CoreML / **1.56 s** 5-tile parallel CPU enclave | **100.0% (28/28)** secret recall with **0/20 (0.0%) clean FP** on the pixel-verified 33-frame macOS+Windows frontier head-to-head (strictly cleaner than `gemini-4-neon` 1/20, `gpt-6.2-sol` 2/20, `gpt-6-luna` 4/20), **98.8% (80/81)** at **1/64** clean FP on pixel-verified 102-frame cross-OS bench, **0/120** FP on real local Mac screens, **0** harmless tokens destroyed under secrets-only on 428-span sealed real-screen eval, plus **93.3%** region ZL / **99.6%** pixel recall on 6 unseen SaaS apps |
 
 ## December 2026 Refresh — Frontier, Open-Weights & OSS PII Comparison
 
@@ -34,13 +34,13 @@ Zero-leak alone is half the picture; local size, Peak RSS, CPU, latency, and API
 
 | Adapter | Local | Strict ZL | Binary ZL | Oversmash (FP) | Macro-F1 | Disk | Peak RSS | Avg CPU | p50 | $/1k calls |
 |---|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gpt-6-luna` | ❌ | **94.8%** | 95.9% | 2.6% | 0.951 | — | — | — | 1,170 ms | $0.08 |
+| **`screenpipe v0.22 (v61+v72b)`** ⭐ | ✅ | **95.4%** | **96.5%** | **1.3%** | **0.965** | **189.6 MB** *(QInt8)* | **837 MB** | 681% | **4.1 ms** | **$0** |
+| `gpt-6-luna` | ❌ | 94.8% | 95.9% | 2.6% | 0.951 | — | — | — | 1,170 ms | $0.08 |
 | `gemini-3.8-flash` | ❌ | 94.5% | **98.0%** | 2.6% | 0.944 | — | — | — | 2,646 ms | $0.54 |
 | `gemini-4-neon` | ❌ | 92.8% | 97.4% | 2.6% | 0.940 | — | — | — | 3,102 ms | $4.65 |
 | `gpt-6.2-astra` | ❌ | 92.8% | 97.1% | 3.9% | 0.915 | — | — | — | 2,841 ms | $4.95 |
 | `gpt-6.2-sol` | ❌ | 92.8% | 96.5% | 3.9% | 0.904 | — | — | — | 1,545 ms | $1.48 |
 | `gemma-4-31b-it` *(open-weights)* | ❌ | 91.2% | 96.5% | 3.9% | 0.921 | — | — | — | 10,218 ms | $0 (free tier) |
-| **`screenpipe v0.19 (v61+v69c)`** ⭐ | ✅ | **90.4%** | **94.2%** | **1.3%** | **0.918** | **189.6 MB** *(QInt8)* | **833 MB** | 438% | **16.6 ms** | **$0** |
 | **`screenpipe_v61`** ⭐ | ✅ | **85.2%** | **90.1%** | **3.9%** | **0.872** | **42.9 MB** *(35.6 MB gz)* | **549 MB** | 393% | **0.76 ms** | **$0** |
 | `gliner2_pii` *(Fastino, OSS)* | ✅ | 67.0% | 79.1% | 68.8% | 0.543 | 1,187 MB | 3,031 MB | 47% | 148.7 ms | $0 |
 | `nym_mmbert_base` *(OSS)* | ✅ | 62.9% | 79.7% | 41.6% | 0.402 | 1,188 MB | 1,226 MB | 60% | 50.3 ms | $0 |
