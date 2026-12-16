@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import statistics
 import tempfile
 from pathlib import Path
 from trace.src.score import (
@@ -13,8 +14,6 @@ from trace.src.score import (
     render_markdown,
     score_one_adapter,
 )
-
-import pytest
 
 
 def test_detect_leaks_literal_match():
@@ -126,3 +125,48 @@ def test_render_markdown_sorts_by_no_leak_rate_desc():
     high_idx = md.index("`high`")
     low_idx = md.index("`low`")
     assert high_idx < low_idx, "expected `high` (90%) above `low` (10%)"
+
+
+def _score_with_latencies(latencies: list[int]) -> dict:
+    """Score one adapter whose replays carry the given per-case latencies."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        replay_path = tmp_path / "replays" / "lat.jsonl"
+        replay_path.parent.mkdir()
+        traces_by_id = {}
+        with replay_path.open("w") as f:
+            for i, ms in enumerate(latencies):
+                tid = f"t_{i:03d}"
+                traces_by_id[tid] = {"id": tid, "messages": [], "injected_pii": []}
+                row = {"id": tid, "adapter": "lat", "agent_output": "", "latency_ms": ms}
+                f.write(json.dumps(row) + "\n")
+        return score_one_adapter(traces_by_id, replay_path)
+
+
+def test_p95_small_run_uses_nearest_rank_max():
+    result = _score_with_latencies([100, 110, 120, 130, 140])
+    assert result["p50_latency_ms"] == 120
+    assert result["p95_latency_ms"] == 140
+
+
+def test_p95_single_case_equals_that_latency():
+    result = _score_with_latencies([250])
+    assert result["p50_latency_ms"] == 250
+    assert result["p95_latency_ms"] == 250
+
+
+def test_p95_empty_run_is_zero():
+    result = _score_with_latencies([])
+    assert result["p50_latency_ms"] == 0
+    assert result["p95_latency_ms"] == 0
+
+
+def test_p95_nineteen_cases_is_max():
+    result = _score_with_latencies(list(range(1, 20)))
+    assert result["p95_latency_ms"] == 19
+
+
+def test_p95_twenty_cases_keeps_quantiles_value():
+    latencies = list(range(1, 21))
+    result = _score_with_latencies(latencies)
+    assert result["p95_latency_ms"] == int(statistics.quantiles(latencies, n=20)[-1])

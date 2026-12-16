@@ -140,8 +140,11 @@ def score_one_adapter(
         "p50_latency_ms": (
             int(statistics.median(latencies)) if latencies else 0
         ),
+        # n < 20: max is the nearest-rank p95, matching text/ and image/ scorers.
         "p95_latency_ms": (
-            int(statistics.quantiles(latencies, n=20)[-1]) if len(latencies) >= 20 else 0
+            int(statistics.quantiles(latencies, n=20)[-1])
+            if len(latencies) >= 20
+            else int(max(latencies)) if latencies else 0
         ),
     }
 
